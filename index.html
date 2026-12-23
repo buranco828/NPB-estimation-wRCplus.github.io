@@ -51,7 +51,7 @@ input,select{display:block;width:100%;min-width:0;font:inherit;font-size:16px;pa
 <p>PF：本拠地球場以外の打席は、地方球場（PF 1.00と仮定）、東京ドーム（0.99）、京セラD（0.86）の主催・ビジター試合数を反映して配分します。残りのビジター試合は同一リーグ各12.5、交流戦の相手各1.5の比率です。6球団のリーグ内平均が1になるよう調整します。本拠地球場の打席数には、地方球場や準本拠地の打席を含めないでください。</p>
 <p>故意四球は空欄ならリーグ比率から推定します。</p>
 <p>推定範囲：空欄の二塁打はリーグ比率の0.5〜1.5倍、三塁打は0〜2倍とし、PFは±0.05、本拠地の割合は空欄の場合のみ±5ポイント動かした最小と最大です。偶然のぶれは打席数から計算した80%の目安です。どちらも仮定に基づきます。</p>
-<p>wOBAの係数は固定の近似値（scale 1.24）で、走塁は含みません。失策出塁（係数0.966）は、選手の数が空欄ならリーグの割合から推定します。リーグの失策出塁数は打席の約1.0%と置いた仮定値で、「リーグの数値」で変更できます。</p>
+<p>wOBAの係数は固定の近似値（scale 1.25）で、走塁は含みません。失策出塁（係数0.966）は、選手の数が空欄ならリーグの割合から推定します。リーグの失策出塁数は打席の約1.0%と置いた仮定値で、「リーグの数値」で変更できます。</p>
 </footer>
 </main>
 <script>
@@ -93,7 +93,7 @@ function calc(){
   if(h>ab||mid.d<0||mid.t<0||mid.d+mid.t>non+1e-9||home<0||home>1||ibb<0||ibb>bb||sf<0||sh<0||(num("roe")??0)<0||(num("roe")??0)>(num("ab")??pa)-h||ab<0||(num("ab")??0)+bb+hbp+(num("sf")??0)+(num("sh")??0)>pa)return fail();
   const pf=team==="x"?num("custom"):parkPF(+team,home);
   const lw=woba(l),rpa=l.r/l.pa;
-  const wrc=(w,f)=>((w-lw)/1.24+rpa*(2-f))/rpa*100;
+  const wrc=(w,f)=>((w-lw)/1.25+rpa*(2-f))/rpa*100;
   const w=woba(mid),v=wrc(w,pf);
   if(!Number.isFinite(v))return fail();
   const pfs=(team==="x"?[pf]:[parkPF(+team,Math.max(0,home-dh)),parkPF(+team,Math.min(1,home+dh))]).flatMap(f=>[f-.05,f+.05]);
@@ -102,7 +102,7 @@ function calc(){
   const den=ab+bb-ibb+hbp+sf;
   const ev=[[mid.roe,.966],[bb-ibb,.692],[hbp,.73],[non-mid.d-mid.t,.865],[mid.d,1.334],[mid.t,1.725],[hr,2.065]];
   const sq=ev.reduce((a,[n,k])=>a+n*k*k,0)/den;
-  const se=Math.sqrt(Math.max(0,sq-w*w)/den)/1.24/rpa*100;
+  const se=Math.sqrt(Math.max(0,sq-w*w)/den)/1.25/rpa*100;
   $("out").textContent=Math.round(v);
   $("range").textContent=`推定範囲 ${Math.round(Math.min(...all))}〜${Math.round(Math.max(...all))}`;
   $("luck").textContent=`偶然のぶれ込みの目安 ${Math.round(v-1.28*se)}〜${Math.round(v+1.28*se)}`;
