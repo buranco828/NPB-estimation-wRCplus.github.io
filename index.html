@@ -1,1 +1,116 @@
-<h1>hello</h1>h1>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>推定wRC+計算機</title>
+<meta name="claude:search" content="少ない打撃成績からNPB打者の推定wRC+と推定範囲を計算する野球のツール。所属球団の日程割合からパークファクターを概算する。スコアボード風の表示。セイバーメトリクスの簡易計算に使える。">
+<style>
+:root{color-scheme:light;--bg:#eef1ec;--fg:#17261f;--sub:#56665d;--line:#c3cdc5;--field:#fff;--board:#12412f;--chalk:#f4f6ee;--lamp:#f2c230;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101713;--fg:#e6ece7;--sub:#9aaba0;--line:#2f3d35;--field:#18221c;--board:#0d3324}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101713;--fg:#e6ece7;--sub:#9aaba0;--line:#2f3d35;--field:#18221c;--board:#0d3324}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:34rem;margin:auto;padding:16px}h1{font-size:1.25rem;margin:0 0 10px}
+.board{background:var(--board);color:var(--chalk);border-radius:6px;padding:12px 16px;font-variant-numeric:tabular-nums}
+.board p{margin:0}.big{font-size:3.4rem;font-weight:800;line-height:1.15;color:var(--lamp)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:14px}
+input,select{display:block;width:100%;min-width:0;font:inherit;font-size:16px;padding:6px 8px;background:var(--field);color:var(--fg);border:1px solid var(--line);border-radius:4px}
+.wide{grid-column:1/-1}details{margin-top:14px}footer{color:var(--sub);font-size:.85rem;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>推定wRC+計算機</h1>
+<div class="board" aria-live="polite">
+<p>推定wRC+（平均＝100）</p>
+<div class="big" id="out">–</div>
+<p id="range"></p><p id="luck"></p><p id="info"></p>
+</div>
+<div class="g">
+<label class="wide">所属球団<select id="team"></select></label>
+<label>打席<input id="pa" type="number" value="520"></label>
+<label>安打<input id="h" type="number" value="130"></label>
+<label>本塁打<input id="hr" type="number" value="18"></label>
+<label>四球<input id="bb" type="number" value="55"></label>
+<label>死球<input id="hbp" type="number" value="5"></label>
+<label class="wide">故意四球（任意・四球の内数）<input id="ibb" type="number" placeholder="空欄なら推定"></label>
+<label>二塁打（任意）<input id="d" type="number" placeholder="空欄なら推定"></label>
+<label>三塁打（任意）<input id="t" type="number" placeholder="空欄なら推定"></label>
+<label>打数（任意）<input id="ab" type="number" placeholder="空欄なら推定"></label>
+<label>犠打（任意）<input id="sh" type="number" placeholder="空欄なら推定"></label>
+<label>犠飛（任意）<input id="sf" type="number" placeholder="空欄なら推定"></label>
+<label class="wide">本拠地球場の打席数（任意・地方球場等は除く）<input id="home" type="number" placeholder="空欄なら試合数から推定"></label>
+<label class="wide">失策出塁数（任意）<input id="roe" type="number" placeholder="空欄なら推定"></label>
+<label id="customWrap" class="wide" hidden>自分で概算したPF<input id="custom" type="number" step="0.01" value="1.00"></label>
+</div>
+<details><summary>リーグの数値を確認・変更</summary><div class="g" id="lg"></div></details>
+<footer>
+<p>初期の打撃成績は架空の例です。リーグ成績（6球団の平均）と球場の得点PFは2026年の値で、出典は<a href="https://nf3.sakura.ne.jp/Stats/team_etc.htm">ヌルデータ置き場f3</a>です。</p>
+<p>リーグ成績は投手の打席を除いた推定値です（1球団あたりセ260打席、パ20打席と仮定）。投手の得点寄与分もR/PAから除いています。</p>
+<p>PF：本拠地球場以外の打席は、地方球場（PF 1.00と仮定）、東京ドーム（0.99）、京セラD（0.86）の主催・ビジター試合数を反映して配分します。残りのビジター試合は同一リーグ各12.5、交流戦の相手各1.5の比率です。6球団のリーグ内平均が1になるよう調整します。本拠地球場の打席数には、地方球場や準本拠地の打席を含めないでください。</p>
+<p>故意四球は空欄ならリーグ比率から推定します。</p>
+<p>推定範囲：空欄の二塁打はリーグ比率の0.5〜1.5倍、三塁打は0〜2倍とし、PFは±0.05、本拠地の割合は空欄の場合のみ±5ポイント動かした最小と最大です。偶然のぶれは打席数から計算した80%の目安です。どちらも仮定に基づきます。</p>
+<p>wOBAの係数は固定の近似値（scale 1.24）で、走塁は含みません。失策出塁（係数0.966）は、選手の数が空欄ならリーグの割合から推定します。リーグの失策出塁数は打席の約1.0%と置いた仮定値で、「リーグの数値」で変更できます。</p>
+</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const C=[["阪神",.72],["巨人",.99],["DeNA",1.07],["広島",.95],["ヤクルト",1.34],["中日",1.02]];
+const P=[["ソフトバンク",1.10],["西武",.96],["日本ハム",1.13],["オリックス",.86],["ロッテ",1.02],["楽天",1.03]];
+const K=[["pa","打席"],["ab","打数"],["h","安打"],["d","二塁打"],["t","三塁打"],["hr","本塁打"],["bb","四球"],["ibb","故意四球"],["hbp","死球"],["sf","犠飛"],["r","得点"],["roe","失策出塁"]];
+const LG=[[5057,4532,1097,188,13,108,399,26,52,27,499,51],[5312,4763,1170,199,21,129,400,12,52,33,543,53]];
+$("team").innerHTML=[...C,...P].map((x,i)=>`<option value="${i}">${x[0]}</option>`).join("")+`<option value="x"></option>`;
+$("lg").innerHTML=K.map(([k,n])=>`<label>${n}<input type="number" id="l_${k}"></label>`).join("");
+function preset(){const v=$("team").value;if(v!=="x")K.forEach(([k],i)=>$("l_"+k).value=LG[v<6?0:1][i]);$("customWrap").hidden=v!=="x";}
+const woba=x=>(.966*x.roe+.692*(x.bb-x.ibb)+.73*x.hbp+.865*(x.h-x.d-x.t-x.hr)+1.334*x.d+1.725*x.t+2.065*x.hr)/(x.ab+x.bb-x.ibb+x.hbp+x.sf);
+// [地方主催,地方ビジター,東京D主催,東京Dビジター,京セラ主催,京セラビジター]
+const SP={"阪神":[1,0,0,0,9,0],"巨人":[6,1,0,0,2,0],"DeNA":[1,2,0,0,0,5],"広島":[0,3,0,0,0,0],"ヤクルト":[2,3,0,0,0,3],"中日":[2,3,0,0,0,3],
+"ソフトバンク":[2,0,1,0,1,0],"西武":[5,3,1,2,0,0],"日本ハム":[0,0,0,0,0,1],"オリックス":[4,3,1,1,0,0],"ロッテ":[0,5,0,0,0,0],"楽天":[5,5,1,1,0,0]};
+const homeShare=i=>{const v=SP[[...C,...P][i][0]];return(71.5-v[0]-v[2]-v[4])/143;};
+function parkPF(i,home){
+  const own=i<6?C:P,other=i<6?P:C,j=i%6,off=i<6?0:6;
+  const raw=(n,sh)=>{
+    const [ch,cv,th,tv,kh,kv]=SP[own[n][0]];
+    const road=(own.reduce((a,x,m)=>a+(m===n?0:12.5*x[1]),0)+other.reduce((a,x)=>a+1.5*x[1],0))/71.5;
+    const rest=(ch+cv+.99*(th+tv)+.86*(kh+kv)+road*(71.5-cv-tv-kv))/(71.5+ch+th+kh);
+    return sh*own[n][1]+(1-sh)*rest;
+  };
+  const avg=own.reduce((a,_,n)=>a+raw(n,homeShare(off+n)),0)/6;
+  return raw(j,home)/avg;
+}
+function calc(){
+  const num=id=>$(id).value===""?null:+$(id).value;
+  const l=Object.fromEntries(K.map(([k])=>[k,+$("l_"+k).value]));
+  const pa=num("pa"),h=num("h"),hr=num("hr"),bb=num("bb"),hbp=num("hbp"),d=num("d"),t=num("t"),team=$("team").value,hn=num("home"),home=hn===null?(team==="x"?.5:homeShare(+team)):hn/pa,dh=hn===null?.05:0;
+  const fail=()=>{$("out").textContent="–";$("range").textContent="入力を確認してください";$("luck").textContent=$("info").textContent="";};
+  if([pa,h,hr,bb,hbp].includes(null)||pa<=0||hr>h)return fail();
+  const ibb=num("ibb")??bb*l.ibb/l.bb,sf=num("sf")??pa*l.sf/l.pa,sh=num("sh")??pa*(l.pa-l.ab-l.bb-l.hbp-l.sf)/l.pa;
+  const ab=num("ab")??pa-bb-hbp-sf-sh;
+  const non=h-hr,ld=l.d/(l.h-l.hr),lt=l.t/(l.h-l.hr);
+  const make=(md,mt)=>{const tt=t??non*lt*mt;return{roe:num("roe")??pa*l.roe/l.pa,ab,h,hr,bb,ibb,hbp,sf,t:tt,d:d??Math.min(non-tt,non*ld*md)};};
+  const mid=make(1,1);
+  if(h>ab||mid.d<0||mid.t<0||mid.d+mid.t>non+1e-9||home<0||home>1||ibb<0||ibb>bb||sf<0||sh<0||(num("roe")??0)<0||(num("roe")??0)>(num("ab")??pa)-h||ab<0||(num("ab")??0)+bb+hbp+(num("sf")??0)+(num("sh")??0)>pa)return fail();
+  const pf=team==="x"?num("custom"):parkPF(+team,home);
+  const lw=woba(l),rpa=l.r/l.pa;
+  const wrc=(w,f)=>((w-lw)/1.24+rpa*(2-f))/rpa*100;
+  const w=woba(mid),v=wrc(w,pf);
+  if(!Number.isFinite(v))return fail();
+  const pfs=(team==="x"?[pf]:[parkPF(+team,Math.max(0,home-dh)),parkPF(+team,Math.min(1,home+dh))]).flatMap(f=>[f-.05,f+.05]);
+  const ws=[[.5,0],[1.5,2],[.5,2],[1.5,0]].map(m=>woba(make(...m)));
+  const all=ws.concat(w).flatMap(x=>pfs.map(f=>wrc(x,f)));
+  const den=ab+bb-ibb+hbp+sf;
+  const ev=[[mid.roe,.966],[bb-ibb,.692],[hbp,.73],[non-mid.d-mid.t,.865],[mid.d,1.334],[mid.t,1.725],[hr,2.065]];
+  const sq=ev.reduce((a,[n,k])=>a+n*k*k,0)/den;
+  const se=Math.sqrt(Math.max(0,sq-w*w)/den)/1.24/rpa*100;
+  $("out").textContent=Math.round(v);
+  $("range").textContent=`推定範囲 ${Math.round(Math.min(...all))}〜${Math.round(Math.max(...all))}`;
+  $("luck").textContent=`偶然のぶれ込みの目安 ${Math.round(v-1.28*se)}〜${Math.round(v+1.28*se)}`;
+  $("info").textContent=`概算PF ${pf.toFixed(3)}　wOBA ${w.toFixed(3)}`;
+}
+$("team").addEventListener("change",()=>{preset();calc();});
+document.addEventListener("input",calc);
+preset();calc();
+</script>
+</body>
+</html>
