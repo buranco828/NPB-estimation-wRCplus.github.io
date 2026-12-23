@@ -60,7 +60,7 @@ const C=[["阪神",.72],["巨人",.99],["DeNA",1.07],["広島",.95],["ヤクル�
 const P=[["ソフトバンク",1.10],["西武",.96],["日本ハム",1.13],["オリックス",.86],["ロッテ",1.02],["楽天",1.03]];
 const K=[["pa","打席"],["ab","打数"],["h","安打"],["d","二塁打"],["t","三塁打"],["hr","本塁打"],["bb","四球"],["ibb","故意四球"],["hbp","死球"],["sf","犠飛"],["r","得点"],["roe","失策出塁"]];
 const LG=[[5057,4532,1097,188,13,108,399,26,52,27,499,51],[5312,4763,1170,199,21,129,400,12,52,33,543,53]];
-$("team").innerHTML=[...C,...P].map((x,i)=>`<option value="${i}">${x[0]}</option>`).join("")+`<option value="x"></option>`;
+$("team").innerHTML=[...C,...P].map((x,i)=>`<option value="${i}">${x[0]}</option>`).join("")+`<option value="x">試遊</option>`;
 $("lg").innerHTML=K.map(([k,n])=>`<label>${n}<input type="number" id="l_${k}"></label>`).join("");
 function preset(){const v=$("team").value;if(v!=="x")K.forEach(([k],i)=>$("l_"+k).value=LG[v<6?0:1][i]);$("customWrap").hidden=v!=="x";}
 const woba=x=>(.966*x.roe+.692*(x.bb-x.ibb)+.73*x.hbp+.865*(x.h-x.d-x.t-x.hr)+1.334*x.d+1.725*x.t+2.065*x.hr)/(x.ab+x.bb-x.ibb+x.hbp+x.sf);
